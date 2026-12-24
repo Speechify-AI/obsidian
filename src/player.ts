@@ -168,8 +168,8 @@ export function createPlayer(host: PlayerHost): Player {
   let boundaryAt: number | null = null;
   /** Restarts spent on the loaded passage after pauses nobody asked for. */
   let restarts = 0;
-  /** A play() is waiting to settle; a second one would abort it. */
-  let playPending = false;
+  /** The turn whose play() is waiting to settle, if one is. */
+  let playPending: number | null = null;
 
   const pauseAudio = (): void => {
     if (audio.paused) return;
@@ -281,23 +281,24 @@ export function createPlayer(host: PlayerHost): Player {
   }
 
   async function resume(): Promise<void> {
-    // A second play() while one is pending aborts the first; the pending one
-    // starts this passage, so there is nothing to do here.
-    if (playPending) return;
+    // The pending play() starts this passage, so there is nothing to do here.
+    // One pending from an earlier turn does not: it gives up when it sees the
+    // turn has moved on, and standing back for it would leave this one silent.
+    if (playPending === turn) return;
     const mine = turn;
-    playPending = true;
+    playPending = mine;
     try {
       await whenReady();
       if (mine !== turn) return;
       ownPlay = audio.paused;
       await audio.play();
     } catch {
-      ownPlay = false;
+      if (playPending === mine) ownPlay = false;
       // Refused (mobile wants a tap first) or cut short by a newer load.
       if (mine === turn) setStatus("paused");
       return;
     } finally {
-      playPending = false;
+      if (playPending === mine) playPending = null;
     }
     if (mine !== turn) return;
     setStatus("playing");
@@ -489,8 +490,8 @@ export function createPlayer(host: PlayerHost): Player {
       if (!s) return false;
       s.following = true;
       if (status === "playing" || status === "loading") {
-        // No passage loaded means one is on its way: it must not start when it lands.
-        if (!s.current) turn++;
+        // A passage on its way, or loaded and waiting for its data, must not start when it is ready.
+        turn++;
         pauseAudio();
         setStatus("paused");
       } else if (s.current) {

@@ -77,7 +77,7 @@ came from Readback (<https://github.com/Speechify-AI/readback>) as copies.
 - `src/main.ts`: the plugin: commands, ribbon and header buttons, editor
   menu, settings host
 - `src/player.ts`: playback, look-ahead, the highlight loop, following
-  edits
+  edits (starting and pausing tested, against a stand-in audio element)
 - `src/speakable.ts`: markdown to passages with a source map (tested)
 - `src/language.ts`: which language each block is in, from its text or the
   note's `lang` property, and whether to send it (tested)
