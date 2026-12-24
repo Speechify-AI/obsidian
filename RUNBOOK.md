@@ -4,6 +4,12 @@ Live state and what has been verified. Conventions live in `CLAUDE.md`.
 
 ## State
 
+Version 0.1.11, released 2026-12-24: two bugs in the wait between a clip
+being handed to the audio element and its data arriving. Jumping again in
+that wait left the player silent, and pausing in it did nothing. Checked in
+Obsidian 1.16.2, below. CI runs typecheck, tests and build on every push to
+main and every pull request. Unit tests: 165 passing.
+
 Version 0.1.10, released 2026-10-30: a passage on iOS starts on its own,
 and a pair of initials no longer sends an English note to a French
 voice. 0.1.9 installed on phones and played, but every passage after the
@@ -76,6 +82,23 @@ GitHub tag, which must equal the manifest version, no `v`, with `main.js`,
 | Author in the manifest | Speechify AI, `https://speechify.ai` with listing UTM tags |
 | Integration slug | `obsidian`, in `src/speechify.ts`, never changes |
 | Render cache | IndexedDB database `speechify-renders`, 400 MB cap |
+
+## Verified on 2026-12-24: jumping and pausing while a clip loads
+
+In Obsidian 1.16.2 on macOS, in the throwaway instance, against the stub
+API with every passage cached, 40 tries of each, the released 0.1.10
+against the fix:
+
+- Two jumps up to 9 ms apart, then listening 150 ms later: silent 38 times
+  on 0.1.10, never on the fix.
+- Pause pressed as the new clip starts loading: ignored 40 times on 0.1.10,
+  never on the fix.
+- On both, playback starts, highlights show, a passage runs on into the
+  next, and disabling the plugin leaves nothing behind.
+
+Not checked: a phone. The iOS restart after a boundary goes through the
+code that changed (`resume` in `src/player.ts`), so listen across a few
+paragraphs on an iPhone.
 
 ## Verified on 2026-10-30: a passage starts on its own, on iOS
 
@@ -492,6 +515,8 @@ that cost time the first time:
   `enablePlugin`.
 - `/tmp` is emptied between days. A new profile opens the vault in Restricted
   Mode behind a "Trust author" dialog, and has no API key and no cache.
+  Trusting opens Settings, a second page target listed first; pick the one
+  whose URL has `index.html`.
 - Without a key, assign `plugin.config` a function returning a `TtsConfig`
   whose `http` answers with a silent WAV in `audio_data` and one word mark
   per word. Playback and highlighting then run with no request to Speechify.
